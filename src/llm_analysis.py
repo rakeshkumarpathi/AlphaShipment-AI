@@ -23,6 +23,7 @@ def analyze_shipment_with_ai(
     retrieved_context,
 ):
     client = get_openai_client()
+    
 
     context = "\n\n".join(
         f"""
