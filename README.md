@@ -413,6 +413,162 @@ Then open:
 ```text
 http://localhost:8000/docs
 ```
+# AlphaShipment AI – Run the Complete Workflow
+
+Follow these steps to run the complete shipment exception detection and escalation workflow locally.
+
+## Step 1. Start the FastAPI Application
+
+Open PowerShell Terminal 1.
+
+Navigate to the project:
+
+```powershell
+cd C:\Users\rakes\Documents\AlphaShipment-AI
+```
+
+Check running Docker containers:
+
+```powershell
+docker ps
+```
+
+If the container is stopped, start it:
+
+```powershell
+docker start alphashipment-container
+```
+
+Check whether the OpenAI API key is available inside the container:
+
+```powershell
+docker exec alphashipment-container sh -c 'test -n "$OPENAI_API_KEY" && echo OPENAI_API_KEY is set || echo OPENAI_API_KEY is missing'
+```
+
+If the key is missing, recreate the container:
+
+```powershell
+docker rm -f alphashipment-container
+```
+
+```powershell
+docker run -d -p 8000:8000 --env-file .env --name alphashipment-container alphashipment-ai:latest
+```
+
+## Step 2. Verify FastAPI
+
+Open the following URL:
+
+http://localhost:8000/docs
+
+Find `POST /ai-analyze`, click **Try it out**, and enter:
+
+```json
+{
+  "shipment_id": "SHP-1017"
+}
+```
+
+Click **Execute** to verify that the API returns the shipment analysis.
+
+## Step 3. Start n8n
+
+Open PowerShell Terminal 2:
+
+```powershell
+n8n
+```
+
+Open:
+
+http://localhost:5678
+
+Open your saved **AlphaShipment AI** workflow.
+
+If importing for the first time, import the workflow JSON from the project's `docs` folder and configure your own SMTP credentials.
+
+## Step 4. Verify the HTTP Request Node
+
+Open the HTTP Request node and verify these settings:
+
+- Method: `POST`
+- URL: `http://localhost:8000/ai-analyze`
+- Body Content Type: JSON
+- Body:
+
+```json
+{
+  "shipment_id": "={{ $json.body.shipment_id }}"
+}
+```
+
+Ensure the IF node uses the correct severity field from the FastAPI response and the email node has valid SMTP credentials.
+
+## Step 5. Trigger the Complete Workflow
+
+1. Open the Webhook node.
+2. Select **Test URL** and copy the URL.
+3. Click **Listen for Test Event**.
+
+Open PowerShell Terminal 3 and execute:
+
+```powershell
+$body = @{
+    shipment_id = "SHP-1017"
+} | ConvertTo-Json
+```
+
+Send the request to your copied Webhook Test URL:
+
+```powershell
+Invoke-RestMethod -Uri "http://localhost:5678/webhook-test/YOUR-WEBHOOK-PATH" -Method POST -ContentType "application/json" -Body $body
+```
+
+Replace `YOUR-WEBHOOK-PATH` with the actual Webhook Test URL copied from n8n.
+
+Expected response:
+
+```text
+message
+-------
+Workflow was started
+```
+
+## Step 6. Verify the Workflow Execution
+
+Return to n8n and open the execution.
+
+Verify that the following stages execute successfully:
+
+1. Webhook receives the shipment ID.
+2. HTTP Request calls FastAPI.
+3. FastAPI retrieves the shipment record from CSV.
+4. Deterministic rules detect shipment exceptions.
+5. LangGraph orchestrates the AI workflow when required.
+6. RAG retrieves relevant operational information.
+7. GPT-5-mini generates the analysis.
+8. Pydantic structures the response.
+9. Guardrails validate the recommended action.
+10. n8n evaluates shipment severity.
+11. JavaScript formats escalation details.
+12. SMTP sends the notification.
+
+## Step 7. Verify the Email
+
+Open your configured recipient inbox.
+
+For a successful critical shipment escalation, verify that the email contains:
+
+- Shipment ID
+- Escalation type
+- Business impact
+- Root-cause analysis
+- Recommended action
+- Customer communication requirement
+
+**Expected outcome:** The shipment ID travels from the n8n Webhook through FastAPI and the AI analysis pipeline, then n8n processes the result and sends an escalation email for critical shipments.
+
+**Note:** Normal shipments do not require AI analysis or critical escalation emails.
 
 ## Project Goal
 

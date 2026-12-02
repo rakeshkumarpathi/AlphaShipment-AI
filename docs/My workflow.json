@@ -1,5 +1,5 @@
 {
-  "name": "AlphaShipment AI - Operations Automation",
+  "name": "My workflow",
   "nodes": [
     {
       "parameters": {
@@ -20,10 +20,10 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://127.0.0.1:8000/analyze-shipment",
+        "url": "http://127.0.0.1:8000/ai-analyze",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"shipment_id\": \"{{ $json.body.shipment_id }}\",\n  \"origin\": \"{{ $json.body.origin }}\",\n  \"destination\": \"{{ $json.body.destination }}\",\n  \"carrier\": \"{{ $json.body.carrier }}\",\n  \"shipment_date\": \"{{ $json.body.shipment_date }}\",\n  \"expected_delivery\": \"{{ $json.body.expected_delivery }}\",\n  \"status\": \"{{ $json.body.status }}\",\n  \"priority\": \"{{ $json.body.priority }}\",\n  \"delay_hours\": {{ $json.body.delay_hours }},\n  \"reason\": \"{{ $json.body.reason }}\"\n}",
+        "jsonBody": "={\n  \"shipment_id\": \"{{ $json.body.shipment_id }}\"\n}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -37,54 +37,21 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "3d072873-b378-4170-9c9f-cb568c812e0d",
-              "leftValue": "={{ $json.severity }}",
-              "rightValue": "CRITICAL",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        416,
-        0
-      ],
-      "id": "b49258d5-13a0-4e21-abd2-17dec703728f",
-      "name": "If"
-    },
-    {
-      "parameters": {
-        "jsCode": "const shipmentId = $('Webhook').item.json.body.shipment_id;\n\nreturn {\n  json: {\n    shipment_id: shipmentId,\n    business_impact: $json.business_impact,\n    root_cause_analysis: $json.root_cause_analysis,\n    recommended_action: $json.recommended_action,\n    customer_communication_required: $json.customer_communication_required,\n    escalation_required: true,\n    escalation_type: \"OPERATIONS_ESCALATION\"\n  }\n};"
+        "jsCode": "const shipment = $json;\n\nconst actionCode = shipment.ai_analysis.action_code;\n\nreturn {\n  json: {\n    shipment_id: shipment.shipment_id,\n    escalation_type: actionCode,\n    business_impact: shipment.ai_analysis.business_impact,\n    root_cause_analysis: shipment.ai_analysis.root_cause_analysis,\n    recommended_action: shipment.ai_analysis.recommended_action,\n    customer_communication_required:\n      shipment.ai_analysis.customer_communication_required\n  }\n};"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        -112
+        688,
+        -288
       ],
       "id": "905035e4-9fc5-4aad-9a40-d04c71ecb6d3",
       "name": "Code in JavaScript"
     },
     {
       "parameters": {
-        "fromEmail": "operations@example.com",
-        "toEmail": "operations@example.com",
+        "fromEmail": "rakeshkumarpathi7@gmail.com",
+        "toEmail": "rakeshkumarpathi7@gmail.com",
         "subject": "=AlphaShipment AI - Critical Shipment Escalation: {{$json.shipment_id}}",
         "emailFormat": "text",
         "text": "=ALPHASHIPMENT AI - OPERATIONS ESCALATION\n\nShipment ID:\n{{$json.shipment_id}}\n\nEscalation Type:\n{{$json.escalation_type}}\n\nBusiness Impact:\n{{$json.business_impact}}\n\nRoot Cause Analysis:\n{{$json.root_cause_analysis}}\n\nRecommended Action:\n{{$json.recommended_action}}\n\nCustomer Communication Required:\n{{$json.customer_communication_required}}\n\nThis shipment has been identified as requiring operational escalation by the AlphaShipment AI platform.",
@@ -93,42 +60,255 @@
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        1040,
-        -96
+        864,
+        -288
       ],
       "id": "bf6ceb9e-1bc1-4500-9593-9ae638dc50be",
-      "name": "Send an Email"
+      "name": "Send an Email",
+      "webhookId": "5192b14b-d64a-4f2a-bbdf-70db95d57e3c",
+      "credentials": {
+        "smtp": {
+          "id": "LMFI9FyJHkkkZMGZ",
+          "name": "SMTP account"
+        }
+      }
     },
     {
       "parameters": {
-        "jsCode": "return {\n  json: {\n    shipment_id: $json.shipment_id,\n    severity: $json.severity,\n    escalation_required: false,\n    escalation_type: \"NORMAL_MONITORING\",\n    recommended_action: \"Continue normal shipment monitoring.\",\n    customer_communication_required: false\n  }\n};"
+        "jsCode": "const shipment = $json;\n\nreturn {\n  json: {\n    shipment_id: shipment.shipment_id,\n    severity: shipment.exception_analysis?.severity || \"NORMAL\",\n    escalation_required: false,\n    escalation_type: \"NORMAL_MONITORING\",\n    recommended_action: \"Continue normal shipment monitoring.\",\n    customer_communication_required: false\n  }\n};"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        624,
-        96
+        688,
+        368
       ],
       "id": "4abaee88-1c93-4c06-8cb2-5e62767bce15",
       "name": "Code in JavaScript1"
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "http://127.0.0.1:8000/ai-analyze",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"shipment_id\": \"{{ $('Webhook').item.json.body.shipment_id }}\",\n  \"origin\": \"{{ $('Webhook').item.json.body.origin }}\",\n  \"destination\": \"{{ $('Webhook').item.json.body.destination }}\",\n  \"carrier\": \"{{ $('Webhook').item.json.body.carrier }}\",\n  \"shipment_date\": \"{{ $('Webhook').item.json.body.shipment_date }}\",\n  \"expected_delivery\": \"{{ $('Webhook').item.json.body.expected_delivery }}\",\n  \"status\": \"{{ $('Webhook').item.json.body.status }}\",\n  \"priority\": \"{{ $('Webhook').item.json.body.priority }}\",\n  \"delay_hours\": \"{{ $('Webhook').item.json.body.delay_hours }}\",\n  \"reason\": \"{{ $('Webhook').item.json.body.reason }}\"\n}",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.ai_analysis.action_code }}",
+                    "rightValue": "ESCALATE_CRITICAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "606a8f1f-7fd9-4d30-8bba-4a75005dc0e0"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "008ee85e-46e7-4c34-9dce-89dfe5793fd3",
+                    "leftValue": "={{ $json.ai_analysis.action_code }}",
+                    "rightValue": "ESCALATE_OPERATIONS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "60a5056e-b1bf-4aa1-a86b-a9021a5ddd4e",
+                    "leftValue": "={{ $json.ai_analysis.action_code }}",
+                    "rightValue": "CONTACT_CUSTOMER",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "68aeb33f-8828-4070-8118-97d98f2fe47e",
+                    "leftValue": "={{ $json.ai_analysis.action_code }}",
+                    "rightValue": "REQUEST_CARRIER_UPDATE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "dc590b8b-cba3-40e8-91fe-eba8991a9042",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "jsCode": "const shipment = $json;\n\nreturn {\n  json: {\n    shipment_id: shipment.shipment_id,\n    escalation_type: shipment.ai_analysis.action_code,\n    business_impact: shipment.ai_analysis.business_impact,\n    root_cause_analysis: shipment.ai_analysis.root_cause_analysis,\n    recommended_action: shipment.ai_analysis.recommended_action,\n    customer_communication_required:\n      shipment.ai_analysis.customer_communication_required\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        -128
+      ],
+      "id": "619863d5-1664-4cdb-bb5b-7cb697f6df56",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const shipment = $json;\n\nreturn {\n  json: {\n    shipment_id: shipment.shipment_id,\n    escalation_type: shipment.ai_analysis.action_code,\n    business_impact: shipment.ai_analysis.business_impact,\n    root_cause_analysis: shipment.ai_analysis.root_cause_analysis,\n    recommended_action: shipment.ai_analysis.recommended_action,\n    customer_communication_required:\n      shipment.ai_analysis.customer_communication_required\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        48
+      ],
+      "id": "e751ea77-a61a-461b-a74c-34f547d3ba72",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "fromEmail": "rakeshkumarpathi7@gmail.com",
+        "toEmail": "rakeshkumarpathi7@gmail.com",
+        "subject": "=AlphaShipment AI - Operations Escalation: {{ $json.shipment_id }}",
+        "emailFormat": "text",
+        "text": "=ALPHASHIPMENT AI - OPERATIONS ESCALATION\n\nShipment ID:\n{{ $json.shipment_id }}\n\nAction:\n{{ $json.escalation_type }}\n\nBusiness Impact:\n{{ $json.business_impact }}\n\nRoot Cause Analysis:\n{{ $json.root_cause_analysis }}\n\nRecommended Action:\n{{ $json.recommended_action }}\n\nCustomer Communication Required:\n{{ $json.customer_communication_required }}",
         "options": {}
       },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
       "position": [
-        608,
-        -112
+        864,
+        -128
       ],
-      "id": "402556a8-a136-439f-af51-ea77203ddedd",
-      "name": "HTTP Request1"
+      "id": "9110f426-e28f-40a3-bb4c-5f46e8407e37",
+      "name": "Send an Email1",
+      "webhookId": "5192b14b-d64a-4f2a-bbdf-70db95d57e3c",
+      "credentials": {
+        "smtp": {
+          "id": "LMFI9FyJHkkkZMGZ",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "rakeshkumarpathi7@gmail.com",
+        "toEmail": "rakeshkumarpathi7@gmail.com",
+        "subject": "=AlphaShipment AI - Customer Communication: {{ $json.shipment_id }}",
+        "emailFormat": "text",
+        "text": "=ALPHASHIPMENT AI - CUSTOMER COMMUNICATION\n\nShipment ID:\n{{ $json.shipment_id }}\n\nAction:\n{{ $json.escalation_type }}\n\nBusiness Impact:\n{{ $json.business_impact }}\n\nCurrent Assessment:\n{{ $json.root_cause_analysis }}\n\nRecommended Action:\n{{ $json.recommended_action }}\n\nCustomer Communication Required:\n{{ $json.customer_communication_required }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        864,
+        48
+      ],
+      "id": "bf4ff92f-3fc8-47ac-8838-f98b3a65c55e",
+      "name": "Send an Email2",
+      "webhookId": "5192b14b-d64a-4f2a-bbdf-70db95d57e3c",
+      "credentials": {
+        "smtp": {
+          "id": "LMFI9FyJHkkkZMGZ",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const shipment = $json;\n\nreturn {\n  json: {\n    shipment_id: shipment.shipment_id,\n    escalation_type: shipment.ai_analysis.action_code,\n    business_impact: shipment.ai_analysis.business_impact,\n    root_cause_analysis: shipment.ai_analysis.root_cause_analysis,\n    recommended_action: shipment.ai_analysis.recommended_action,\n    customer_communication_required:\n      shipment.ai_analysis.customer_communication_required\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        224
+      ],
+      "id": "0a86f42c-da30-4446-b7c6-e679f6db07d7",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "fromEmail": "rakeshkumarpathi7@gmail.com",
+        "toEmail": "rakeshkumarpathi7@gmail.com",
+        "subject": "=AlphaShipment AI - Carrier Update Required: {{ $json.shipment_id }}",
+        "emailFormat": "text",
+        "text": "=ALPHASHIPMENT AI - CARRIER UPDATE REQUIRED\n\nShipment ID:\n{{ $json.shipment_id }}\n\nAction:\n{{ $json.escalation_type }}\n\nBusiness Impact:\n{{ $json.business_impact }}\n\nRoot Cause Analysis:\n{{ $json.root_cause_analysis }}\n\nRecommended Action:\n{{ $json.recommended_action }}\n\nPlease obtain the latest carrier status and revised ETA.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        864,
+        224
+      ],
+      "id": "7101def9-48b2-4ad4-89be-fbb16679e412",
+      "name": "Send an Email3",
+      "webhookId": "5192b14b-d64a-4f2a-bbdf-70db95d57e3c",
+      "credentials": {
+        "smtp": {
+          "id": "LMFI9FyJHkkkZMGZ",
+          "name": "SMTP account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -148,25 +328,7 @@
       "main": [
         [
           {
-            "node": "If",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "If": {
-      "main": [
-        [
-          {
-            "node": "HTTP Request1",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Code in JavaScript1",
+            "node": "Switch",
             "type": "main",
             "index": 0
           }
@@ -184,11 +346,77 @@
         ]
       ]
     },
-    "HTTP Request1": {
+    "Switch": {
       "main": [
         [
           {
             "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an Email": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Send an Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Send an Email2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Send an Email3",
             "type": "main",
             "index": 0
           }
@@ -201,5 +429,11 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
+  "versionId": "21731db2-4475-47b3-b139-c6b13bafddf5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5811f46716686a1ec932542a07a7314d260c4e5fc1c306c8554dece3c3aa9622"
+  },
+  "id": "vcRYsr0wRvkcc1zy",
   "tags": []
 }
